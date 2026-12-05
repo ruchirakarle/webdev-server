@@ -19,6 +19,20 @@ export default function Lab6(app) {
       database: mongoose.connection.name,
     });
   };
+  const getStatus = (req, res) => {
+    const readyState = mongoose.connection.readyState;
+    const configured = Boolean(process.env.DATABASE_CONNECTION_STRING);
+    const status: Record<string, unknown> = {
+      mongo: readyState === 1 && configured,
+      readyState,
+      state: STATES[readyState] ?? "unknown",
+      database: mongoose.connection.name,
+    };
+    if (!configured) {
+      status.note = "DATABASE_CONNECTION_STRING not set";
+    }
+    res.json(status);
+  };
   const findTodos = async (req, res) => {
     const { completed } = req.query;
     const filter = completed !== undefined ? { completed: completed === "true" } : {};
@@ -44,6 +58,7 @@ export default function Lab6(app) {
     res.json(await TodoModel.deleteOne({ _id: req.params.id }));
   };
   app.get("/lab6/connection", getConnection);
+  app.get("/lab6/status", getStatus);
   app.get("/lab6/todos", findTodos);
   app.post("/lab6/todos", createTodo);
   app.get("/lab6/todos/:id", findTodoById);
